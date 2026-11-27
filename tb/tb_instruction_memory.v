@@ -1,0 +1,59 @@
+`timescale 1ns/1ps
+
+module tb_instruction_memory();
+
+    reg [31:0] addr;
+    wire [31:0] instruction;
+
+    instruction_memory #(
+        .DEPTH(32),
+        .MEM_FILE("program.hex")
+    ) dut (
+        .addr(addr),
+        .instruction(instruction)
+    );
+
+    task check_fetch;
+        input [31:0] test_addr;
+        input [31:0] expected;
+
+        begin
+            addr = test_addr;
+            #1;
+
+            if (instruction !== expected) begin
+                $fatal(1, "Fetch failed at address %h: got %h, expected %h", test_addr, instruction, expected);
+            end
+        end
+    endtask
+
+    initial begin
+        // Valid instructions
+        check_fetch(32'd0, 32'h00A00093);
+        check_fetch(32'd4, 32'h01400113);
+        check_fetch(32'd8, 32'h002081B3);
+
+        // Unused but valid memory addresses
+        check_fetch(32'd12, 32'h00000000);
+        check_fetch(32'd124, 32'h00000000);
+
+        // Out-of-bounds address
+        check_fetch(32'd128, 32'h00000000);
+
+        // Unaligned address
+        check_fetch(32'd6, 32'h00000000);
+
+        // Verify a valid address beyond byte 31
+        dut.memory[8] = 32'h00A00093;
+        check_fetch(32'd32, 32'h00A00093);
+        
+        $display("ALL INSTRUCTION MEMORY TESTS PASSED");
+        $finish;
+    end
+
+    initial begin
+        #500;
+        $fatal(1, "TIMEOUT: Instruction Memory Testbench did not complete");
+    end
+
+endmodule
