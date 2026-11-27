@@ -4,7 +4,7 @@
 
 An educational processor-design project building a 32-bit RISC-V processor from a C architectural reference model to a synthesizable, single-cycle RTL datapath. The goals are to verify architectural behavior, explore synthesis and timing, and eventually demonstrate the design on a Digilent Basys3 FPGA.
 
-> **Status — November 26, 2026:** The C model executes six arithmetic/logic instructions with six directed regression tests. The Verilog program counter and ALU are implemented and have been simulated independently. **Checkpoint 10 (Register File) is complete and committed:** its 32 × 32-bit RTL register file and self-checking testbench are in the repository. **Checkpoint 11 (Instruction Decoder and Immediate Generator) has been written locally:** R-type and I-type arithmetic field extraction, a 12-bit I-type immediate, 32-bit sign extension, and a directed testbench. The Checkpoint 11 RTL/testbench files are **not yet on the repository's default branch**, and a passing simulation has not been independently confirmed. The integrated CPU, synthesis, and FPGA demonstration remain incomplete. **Full RV32I compliance is not claimed.**
+> **Status — November 26, 2026:** The C model executes six arithmetic/logic instructions with six directed regression tests. The Verilog program counter and ALU are implemented and have been simulated independently. **Checkpoint 10 (Register File) is complete and committed:** its 32 × 32-bit RTL register file and self-checking testbench are in the repository. **Checkpoint 11 (Instruction Decoder and Immediate Generator) is committed on `main`:** R-type and I-type arithmetic field extraction, 12-bit I-type immediate extraction, 32-bit sign extension, and a directed self-checking testbench. A passing simulation has not been independently confirmed. The integrated CPU, synthesis, and FPGA demonstration remain incomplete. **Full RV32I compliance is not claimed.**
 
 ## Implementation status
 
@@ -12,9 +12,9 @@ An educational processor-design project building a 32-bit RISC-V processor from 
 | --- | --- | --- |
 | Program counter | Sequential PC + 4 | Implemented; synchronous reset; standalone simulation |
 | Register file | 32 × 32-bit registers; x0 protected | Implemented and committed (Checkpoint 10); dual combinational reads, clocked write, x0 protection, synchronous reset; directed self-checking testbench |
-| Instruction decode | OP/OP-IMM field extraction | Checkpoint 11 written locally: opcode, rd, funct3, rs1, rs2, funct7; pending push and simulation confirmation |
+| Instruction decode | OP/OP-IMM field extraction | Checkpoint 11 committed on `main`: opcode, rd, funct3, rs1, rs2, funct7; standalone simulation result not independently confirmed |
 | ALU | ADD, SUB, AND, OR, XOR | Implemented; directed self-checking testbench |
-| Immediate handling | 12-bit sign extension | Checkpoint 11 written locally: 12-bit I-type immediate extraction and 32-bit sign extension; pending push and simulation confirmation |
+| Immediate handling | 12-bit sign extension | Checkpoint 11 committed on `main`: 12-bit I-type immediate extraction and 32-bit sign extension; standalone simulation result not independently confirmed |
 | Instruction memory / fetch | Implemented, with alignment and bounds checks | Planned |
 | Instruction execution | Decode, execute, writeback, PC update | Not yet integrated |
 | Loads/stores, branches, jumps | Not implemented | Not implemented |
@@ -85,7 +85,7 @@ gcc -std=c11 -Wall -Wextra -I c_model \
 - **`rtl/alu.v`** — combinational 32-bit ADD, SUB, AND, OR, XOR selected by a 3-bit control signal.
 - **`rtl/register_file.v`** — 32 registers × 32 bits, two asynchronous/combinational read ports, one synchronous write port, x0 reads as zero and cannot be written; synchronous reset clears the register array.
 
-**Checkpoint 11 files authored locally (not yet present on `main`):**
+**Checkpoint 11 RTL committed on `main`:**
 
 - **`rtl/instruction_decoder.v`** — combinational extraction of opcode, rd, funct3, rs1, rs2, and funct7, plus raw 12-bit I-type immediate and sign-extended 32-bit immediate. Its current immediate logic addresses I-type arithmetic; other RV32I immediate formats are not yet implemented.
 
@@ -95,7 +95,7 @@ Testbenches:
 - **`tb/tb_alu.v`** — directed operation comparisons, arithmetic wraparound, and an unsupported ALU-control case.
 - **`tb/tb_register_file.v`** — directed self-checking tests covering initial reset, basic writes/reads, two independent read ports, x0 protection, disabled writes, reset after existing data, reads between clock edges, boundary register addresses, and consecutive writes.
 
-**Checkpoint 11 testbench authored locally (not yet present on `main`):**
+**Checkpoint 11 testbench committed on `main`:**
 
 - **`tb/tb_instruction_decoder.v`** — self-checking ADD/SUB R-type field extraction, positive/negative ADDI I-type field extraction, and 32-bit sign-extension checks for +10, −4, +2047, and −2048. Actual simulator results remain to be confirmed.
 
@@ -113,12 +113,12 @@ verilator --binary --timing -Wall --top-module tb_alu \
 verilator --binary --timing -Wall --top-module tb_register_file \
   rtl/register_file.v tb/tb_register_file.v && ./obj_dir/Vtb_register_file
 
-# Run after Checkpoint 11 files are present locally:
+# Checkpoint 11 — instruction decoding and immediate sign extension:
 verilator --binary --timing -Wall --top-module tb_instruction_decoder \
   rtl/instruction_decoder.v tb/tb_instruction_decoder.v && ./obj_dir/Vtb_instruction_decoder
 ```
 
-The PC, ALU, and register-file testbenches are committed; the decoder testbench is authored locally and awaits a push and confirmed simulation result. Success messages should only appear after all assertions pass. Individual module tests do **not** establish that an integrated CPU works.
+The PC, ALU, register-file, and instruction-decoder testbenches are committed. The decoder testbench's runtime result has not been independently verified. Success messages should only appear after all assertions pass. Individual module tests do **not** establish that an integrated CPU works.
 
 ## Planned single-cycle execution path
 
@@ -149,7 +149,8 @@ This represents the initial arithmetic-instruction path. Branch/jump PC selectio
 - [x] RTL program counter and standalone simulation
 - [x] RTL ALU and self-checking simulation
 - [x] Checkpoint 10 — RTL register file and directed self-checking testbench committed
-- [ ] Checkpoint 11 — RTL instruction decoder, I-type immediate sign extension, and directed testbench (written locally; verify simulation and push)
+- [x] Checkpoint 11 — RTL instruction decoder, I-type immediate sign extension, and directed self-checking testbench committed
+- [ ] Independently confirm Checkpoint 11 Verilator simulation passes
 - [ ] RTL control unit: `alu_src`, `alu_control`, `reg_write`
 - [ ] RTL instruction memory
 - [ ] Integrate a single-cycle CPU supporting ADDI, ADD, and SUB
