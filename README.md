@@ -4,7 +4,7 @@
 
 An educational processor-design project building a 32-bit RISC-V processor from a C architectural reference model to a synthesizable, single-cycle RTL datapath. The goals are to verify architectural behavior, explore synthesis and timing, and eventually demonstrate the design on a Digilent Basys3 FPGA.
 
-> **Status — November 27, 2026:** The C model executes six arithmetic/logic instructions with six directed regression tests. The Verilog program counter and ALU are implemented and have been simulated independently. **Checkpoint 10 (Register File) is complete and committed:** the 32 × 32-bit RTL register file and its directed, self-checking Verilog testbench are now in the repository. **Checkpoint 11 (Instruction Decoder and Immediate Generator) is complete:** the committed, self-checking decoder testbench passed in Icarus Verilog. **Arithmetic Control Unit RTL and its 10-case self-checking testbench are committed on `main`; a passing Control Unit simulation has not yet been confirmed.** **Instruction Memory with `.hex` initialization and a directed testbench have been implemented locally**, but their final revised version has not been pushed or independently verified. The integrated CPU (`rtl/cpu.v`), synthesis, and FPGA demonstration are not yet complete. **Full RV32I compliance is not claimed.**
+> **Status — November 27, 2026:** The single-cycle Verilog datapath is integrated. The committed self-checking CPU testbench passed in Icarus Verilog: two `ADDI` instructions followed by `ADD` produced `x1=10`, `x2=20`, `x3=30`, `x0=0`, and `PC=12` after three execution edges. A fourth edge over an unsupported zero word advanced the PC to 16 without changing the checked destination registers. `SUB`, `AND`, `OR`, and `XOR` are supported by the standalone control and ALU blocks; their CPU-level tests are still pending. Synthesis, timing, Basys3 demonstration, and full RV32I verification remain future work.
 
 ## Implementation status
 
@@ -15,9 +15,9 @@ An educational processor-design project building a 32-bit RISC-V processor from 
 | Instruction decode | OP/OP-IMM field extraction | Implemented and verified with directed ADD, SUB, and ADDI cases |
 | ALU | ADD, SUB, AND, OR, XOR | Implemented; directed self-checking testbench |
 | Immediate handling | 12-bit sign extension | Implemented and verified for positive and negative values, including +2047 and −2048 |
-| Arithmetic control | Not separately modeled | Control Unit implemented and committed; directed testbench committed; passing simulation pending confirmation |
-| Instruction memory / fetch | Implemented, with alignment and bounds checks | Implemented locally: `$readmemh` program loading, 32-word memory, aligned word selection and bounds checks; final verification/push pending |
-| Instruction execution | Decode, execute, writeback, PC update | Not yet integrated |
+| Arithmetic control | Not separately modeled | Control Unit integrated; all 10 standalone directed cases passed |
+| Instruction memory / fetch | Implemented, with alignment and bounds checks | Committed and integrated; all eight standalone checks passed at the default 32-word depth |
+| Instruction execution | Decode, execute, writeback, PC update | Integrated fetch, decode, execute, and writeback; ADDI/ADD verified |
 | Loads/stores, branches, jumps | Not implemented | Not implemented |
 | Synthesis, timing, FPGA | Not applicable | Pending |
 
@@ -25,12 +25,12 @@ An educational processor-design project building a 32-bit RISC-V processor from 
 
 | Instruction | Format | C model | Integrated RTL CPU |
 | --- | --- | --- | --- |
-| ADD | R-type | Implemented; directed test | Pending |
-| SUB | R-type | Implemented; directed test | Pending |
-| AND | R-type | Implemented; directed test | Pending |
-| OR | R-type | Implemented; directed test | Pending |
-| XOR | R-type | Implemented; directed test | Pending |
-| ADDI | I-type | Implemented; directed test | Pending |
+| ADD | R-type | Implemented; directed test | Verified end to end |
+| SUB | R-type | Implemented; directed test | Control/ALU supported; CPU test pending |
+| AND | R-type | Implemented; directed test | Control/ALU supported; CPU test pending |
+| OR | R-type | Implemented; directed test | Control/ALU supported; CPU test pending |
+| XOR | R-type | Implemented; directed test | Control/ALU supported; CPU test pending |
+| ADDI | I-type | Implemented; directed test | Verified end to end |
 
 The C model keeps x0 at zero, sign-extends 12-bit immediates, rejects unsupported encodings, and advances PC by four bytes for supported instructions.
 
@@ -46,7 +46,7 @@ rv32i-single-cycle-core/
 └── README.md
 ```
 
-Additional RTL modules and testbenches are added as they are implemented and tested. Local, not-yet-committed work includes `rtl/instruction_memory.v`, `tb/tb_instruction_memory.v`, and `program.hex`. The planned integrated top-level module will be `rtl/cpu.v` (`module cpu`).
+The top-level module is `rtl/cpu.v` (`module cpu`). Run from the repository root so instruction memory can read `program.hex`.
 
 ## Build and run the C reference model
 
@@ -85,8 +85,8 @@ gcc -std=c11 -Wall -Wextra -I c_model \
 - **`rtl/pc.v`** — 32-bit PC register, synchronous reset, increments by four on clock edges.
 - **`rtl/alu.v`** — combinational 32-bit ADD, SUB, AND, OR, XOR selected by a 3-bit control signal.
 - **`rtl/register_file.v`** — 32 registers × 32 bits, two asynchronous/combinational read ports, one synchronous write port, x0 reads as zero and cannot be written; synchronous reset clears the register array.
-- **`rtl/control_unit.v`** — combinational arithmetic instruction control for ADD, SUB, ADDI, AND, OR, and XOR, generating `alu_control`, `alu_src`, and `reg_write`. Unsupported encodings leave `reg_write` low; not yet integrated into the CPU.
-- **`rtl/instruction_memory.v` (local, pending push)** — 32-word instruction ROM initialized from configurable `program.hex`, with byte-address alignment and bounds checks. Current indexing assumes 32 words.
+- **`rtl/control_unit.v`** — combinational arithmetic instruction control for ADD, SUB, ADDI, AND, OR, and XOR, generating `alu_control`, `alu_src`, and `reg_write`. Unsupported encodings leave `reg_write` low; connected to the CPU datapath.
+- **`rtl/instruction_memory.v`** — 32-word instruction ROM initialized from configurable `program.hex`, with byte-address alignment and bounds checks. Current indexing assumes 32 words.
 
 **Checkpoint 11 RTL committed on `main`:**
 
@@ -97,8 +97,8 @@ Testbenches:
 - **`tb/tb_pc.v`** — self-checking reset and PC increment tests, including reset after counting and resuming execution.
 - **`tb/tb_alu.v`** — directed operation comparisons, arithmetic wraparound, and an unsupported ALU-control case.
 - **`tb/tb_register_file.v`** — directed self-checking tests covering initial reset, basic writes/reads, two independent read ports, x0 protection, disabled writes, reset after existing data, reads between clock edges, boundary register addresses, and consecutive writes.
-- **`tb/tb_control_unit.v`** — ten directed, self-checking cases for six arithmetic instructions, ADDI immediate independence, and invalid/unsupported encodings; committed, with runtime result pending confirmation.
-- **`tb/tb_instruction_memory.v` (local, pending push)** — directed fetch tests for the three-word arithmetic program, unused locations, out-of-bounds and misaligned addresses, and a valid fetch at byte address 32. User reported an earlier passing simulation; the latest bounds-check revision still needs a confirmed rerun.
+- **`tb/tb_control_unit.v`** — ten directed, self-checking cases for six arithmetic instructions, ADDI immediate independence, and invalid/unsupported encodings; all ten passed in Icarus Verilog.
+- **`tb/tb_instruction_memory.v`** — directed fetch tests for the three-word arithmetic program, unused locations, out-of-bounds and misaligned addresses, and a valid fetch at byte address 32. All eight checks passed in Icarus Verilog at the default depth.
 
 **Checkpoint 11 testbench committed on `main`:**
 
@@ -126,14 +126,21 @@ verilator --binary --timing -Wall --top-module tb_instruction_decoder \
 verilator --binary --timing -Wall --top-module tb_control_unit \
   rtl/control_unit.v tb/tb_control_unit.v && ./obj_dir/Vtb_control_unit
 
-# Instruction Memory (once the local files are saved; run from repo root):
+# Instruction Memory (run from repo root):
 verilator --binary --timing -Wall --top-module tb_instruction_memory \
   rtl/instruction_memory.v tb/tb_instruction_memory.v && ./obj_dir/Vtb_instruction_memory
 ```
 
-The decoder testbench is committed and its Icarus Verilog pass is recorded. The Control Unit testbench is committed but no passing run has yet been confirmed here. Testbench success messages should only appear after all assertions pass. Individual module tests do **not** establish that an integrated CPU works.
+Run the integrated testbench from the repository root:
 
-## Planned single-cycle execution path
+```bash
+iverilog -g2012 -s tb_cpu -o cpu_sim rtl/*.v tb/tb_cpu.v
+vvp cpu_sim
+```
+
+Expected result: `ALL CPU INTEGRATION TESTS PASSED`. The short ROM image initializes three words; the RTL initializes the remaining words to zero. Icarus may report a short-file warning for the 32-word ROM.
+
+## Single-cycle execution path
 
 ```text
 Program counter → Instruction memory → Decode / control
@@ -164,17 +171,18 @@ This represents the initial arithmetic-instruction path. Branch/jump PC selectio
 - [x] Checkpoint 10 — RTL register file and directed self-checking testbench committed
 - [x] Checkpoint 11 — RTL instruction decoder and I-type immediate sign extension; directed simulation passed
 - [x] Arithmetic Control Unit RTL and 10-case self-checking testbench committed
-- [ ] Confirm Control Unit testbench passes in simulation
-- [ ] Verify and commit RTL instruction memory and three-instruction `program.hex` (implementation/testbench currently local)
-- [ ] Connect PC and Instruction Memory in `rtl/cpu.v` (`module cpu`)
-- [ ] Integrate decoder, control, register file, operand MUX, ALU, and writeback; execute ADDI, ADD, and SUB
-- [ ] Add a self-checking CPU-level integration testbench
+- [x] Verify all 10 Control Unit cases
+- [x] Verify RTL instruction memory and the committed three-instruction `program.hex`
+- [x] Connect PC and Instruction Memory in `rtl/cpu.v` (`module cpu`)
+- [x] Integrate decoder, control, register file, operand mux, ALU, and writeback; verify ADDI and ADD
+- [ ] Verify SUB and the remaining supported operations in the integrated CPU
+- [x] Add and run the self-checking CPU-level integration testbench
 - [ ] Expand instruction coverage and edge cases
 - [ ] Run lint, synthesis, timing constraints, and timing/resource reports
 - [ ] Demonstrate on Basys3 FPGA
 - [ ] Extend toward remaining RV32I instruction formats
 
-**Near-term target:** Execute a small arithmetic program end-to-end in integrated RTL and compare its register/PC state with the C reference model.
+**Near-term target:** Add a CPU-level SUB test, then compare the per-instruction register and PC trace with the C reference model.
 
 ## Verification and engineering goals
 
