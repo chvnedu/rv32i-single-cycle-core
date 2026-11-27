@@ -4,7 +4,7 @@ module tb_pc();
 reg clk;
 reg reset;
 wire [31:0] pc_out;
-pc test1(.clk(clk), .reset(reset), .pc_out(pc_out));
+pc dut(.clk(clk), .reset(reset), .pc_out(pc_out));
 
 initial begin
     clk = 1'b0;
@@ -69,7 +69,7 @@ end
 // Simulation timeout
 initial begin
     #500;
-    $fatal(1, "TIMEOUT: PC testbench did not finish");
+    $fatal(1, "TIMEOUT: PC Testbench did not complete");
 end
 
 endmodule

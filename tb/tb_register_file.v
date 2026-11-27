@@ -129,6 +129,6 @@ end
 
 initial begin
     #500;
-    $fatal(1, "TIMEOUT: Testbench did not complete");
+    $fatal(1, "TIMEOUT: Register File Testbench did not complete");
 end
 endmodule

@@ -6,7 +6,7 @@ reg [31:0] a;
 reg [31:0] b;
 wire [31:0] result;
 
-alu test1(alu_control,a,b,result);
+alu dut(alu_control,a,b,result);
 task check_alu;
         input [2:0] operation;
         input [31:0] operand_a;
@@ -45,6 +45,6 @@ end
 
 initial begin
     #500;
-    $fatal(1, "TIMEOUT: ALU testbench did not finish");
+    $fatal(1, "TIMEOUT: ALU Testbench did not complete");
 end
 endmodule
