@@ -4,14 +4,14 @@
 
 An educational processor-design project building a 32-bit RISC-V processor from a C architectural reference model to a synthesizable, single-cycle RTL datapath. The goals are to verify architectural behavior, explore synthesis and timing, and eventually demonstrate the design on a Digilent Basys3 FPGA.
 
-> **Status — November 26, 2026:** The C model executes six arithmetic/logic instructions with six directed regression tests. The Verilog program counter and ALU are implemented and have been simulated independently. The 32 × 32-bit RTL register file and its self-checking testbench have been written locally; the final Verilator run and commit are pending. The integrated CPU, synthesis, and FPGA demonstration are not yet complete. **Full RV32I compliance is not claimed.**
+> **Status — November 26, 2026:** The C model executes six arithmetic/logic instructions with six directed regression tests. The Verilog program counter and ALU are implemented and have been simulated independently. **Checkpoint 10 (Register File) is complete and committed:** the 32 × 32-bit RTL register file and its directed, self-checking Verilog testbench are now in the repository. The integrated CPU, synthesis, and FPGA demonstration are not yet complete. **Full RV32I compliance is not claimed.**
 
 ## Implementation status
 
 | Component | C reference model | Verilog RTL |
 | --- | --- | --- |
 | Program counter | Sequential PC + 4 | Implemented; synchronous reset; standalone simulation |
-| Register file | 32 × 32-bit registers; x0 protected | Implemented locally; dual combinational reads, clocked write, x0 protection, synchronous reset; final regression pending |
+| Register file | 32 × 32-bit registers; x0 protected | Implemented and committed (Checkpoint 10); dual combinational reads, clocked write, x0 protection, synchronous reset; directed self-checking testbench |
 | Instruction decode | OP/OP-IMM field extraction | Planned |
 | ALU | ADD, SUB, AND, OR, XOR | Implemented; directed self-checking testbench |
 | Immediate handling | 12-bit sign extension | Planned |
@@ -83,13 +83,13 @@ gcc -std=c11 -Wall -Wextra -I c_model \
 
 - **`rtl/pc.v`** — 32-bit PC register, synchronous reset, increments by four on clock edges.
 - **`rtl/alu.v`** — combinational 32-bit ADD, SUB, AND, OR, XOR selected by a 3-bit control signal.
-- **`rtl/register_file.v`** *(local checkpoint, pending commit)* — 32 registers × 32 bits, two asynchronous/combinational read ports, one synchronous write port, x0 reads as zero and cannot be written; synchronous reset clears the register array.
+- **`rtl/register_file.v`** — 32 registers × 32 bits, two asynchronous/combinational read ports, one synchronous write port, x0 reads as zero and cannot be written; synchronous reset clears the register array.
 
 Testbenches:
 
-- **`tb/tb_pc.v`** — reset and PC increment checks, including reset after counting; updated self-checking testbench prepared locally.
+- **`tb/tb_pc.v`** — self-checking reset and PC increment tests, including reset after counting and resuming execution.
 - **`tb/tb_alu.v`** — directed operation comparisons, arithmetic wraparound, and an unsupported ALU-control case.
-- **`tb/tb_register_file.v`** *(local checkpoint, pending commit)* — directed self-checking tests covering initial reset, basic writes/reads, two independent read ports, x0 protection, disabled writes, reset after existing data, reads between clock edges, boundary register addresses, and consecutive writes.
+- **`tb/tb_register_file.v`** — directed self-checking tests covering initial reset, basic writes/reads, two independent read ports, x0 protection, disabled writes, reset after existing data, reads between clock edges, boundary register addresses, and consecutive writes.
 
 ### Simulating with Verilator
 
@@ -106,7 +106,7 @@ verilator --binary --timing -Wall --top-module tb_register_file \
   rtl/register_file.v tb/tb_register_file.v && ./obj_dir/Vtb_register_file
 ```
 
-The register-file command will work once the local files have been committed or are present in your checkout. Testbench success messages should only appear after all assertions pass. Individual module tests do **not** establish that an integrated CPU works.
+All three testbenches are committed. Testbench success messages should only appear after all assertions pass. Individual module tests do **not** establish that an integrated CPU works.
 
 ## Planned single-cycle execution path
 
@@ -136,8 +136,7 @@ This represents the initial arithmetic-instruction path. Branch/jump PC selectio
 - [x] Six directed C instruction regression tests
 - [x] RTL program counter and standalone simulation
 - [x] RTL ALU and self-checking simulation
-- [x] RTL register-file implementation and self-checking testbench written
-- [ ] Confirm final register-file Verilator regression and commit checkpoint
+- [x] Checkpoint 10 — RTL register file and directed self-checking testbench committed
 - [ ] RTL decoder, immediate generator, and control unit
 - [ ] RTL instruction memory
 - [ ] Integrate a single-cycle CPU supporting ADDI, ADD, and SUB
