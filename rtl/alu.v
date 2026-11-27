@@ -1,3 +1,5 @@
+`timescale 1ns/1ps
+
 module alu (
     input [2:0] alu_control,
     input [31:0] a, 

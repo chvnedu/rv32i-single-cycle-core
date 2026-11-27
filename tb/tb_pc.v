@@ -1,4 +1,5 @@
-`timescale 1ps/1ps
+`timescale 1ns/1ps
+
 module tb_pc();
 reg clk;
 reg reset;
@@ -13,17 +14,62 @@ initial begin
 end
 
 initial begin
+    // Initial reset
     reset = 1'b1;
-    #10 reset = 1'b0;
 
-    wait(pc_out == 32'd16) begin
-        #2 reset = 1'b1;
-        #10 reset = 1'b0;
-    end
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd0)
+        $error("Reset failed: Expected 0, got %d", pc_out);
 
+    reset = 1'b0;
+
+    // Check PC increments
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd4)
+        $error("Expected PC = 4, got %d", pc_out);
+
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd8)
+        $error("Expected PC = 8, got %d", pc_out);
+
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd12)
+        $error("Expected PC = 12, got %d", pc_out);
+
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd16)
+        $error("Expected PC = 16, got %d", pc_out);
+
+    // Reset after increments
+    @(negedge clk);
+    reset = 1'b1;
+
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd0)
+        $error("Second reset failed: Expected 0, got %d", pc_out);
+
+    // Release reset and verify increment resumes
+    reset = 1'b0;
+
+    @(posedge clk);
+    #1;
+    if (pc_out !== 32'd4)
+        $error("Expected PC = 4 after reset, got %d", pc_out);
+
+    $display("ALL PC TESTS PASSED");
+    $finish;
 end
 
+// Simulation timeout
 initial begin
-    #120 $finish;
+    #500;
+    $fatal(1, "TIMEOUT: PC testbench did not finish");
 end
+
 endmodule

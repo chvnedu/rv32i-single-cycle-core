@@ -1,4 +1,4 @@
-`timescale 1ps/1ps
+`timescale 1ns/1ps
 
 module tb_alu ();
 reg [2:0] alu_control;
@@ -19,7 +19,7 @@ task check_alu;
             b = operand_b;
             #1; 
             if(result !== expected) begin
-                $error("Operation %b Failed, Expected %h, got %h", operation, expected, result);
+                $fatal("Operation %b Failed, Expected %h, got %h", operation, expected, result);
             end else begin
                 $display("Operation %b Passed", operation);
             end
@@ -27,19 +27,24 @@ task check_alu;
     endtask
 
 initial begin
-    check_alu(3'b000, 32'd7, 32'd9, 32'd16);
-    #5 check_alu(3'b001, 32'd7, 32'd9, 32'hfffffffe);
-    #5 check_alu(3'b010, 32'd7, 32'd9, 32'd1);
-    #5 check_alu(3'b011, 32'd7, 32'd9, 32'd15);
-    #5 check_alu(3'b100, 32'd7, 32'd9, 32'd14);
+    check_alu(3'b000, 32'd7, 32'd9, 32'd16); //ADD
+    #5 check_alu(3'b001, 32'd7, 32'd9, 32'hfffffffe); //SUB
+    #5 check_alu(3'b010, 32'd7, 32'd9, 32'd1); //AND
+    #5 check_alu(3'b011, 32'd7, 32'd9, 32'd15); //OR
+    #5 check_alu(3'b100, 32'd7, 32'd9, 32'd14); //XOR
 
+    //32-bit boundaries and wraparound
     #5 check_alu(3'b000, 32'hffffffff, 32'd1, 32'd0);
     #5 check_alu(3'b001, 32'd0, 32'd1, 32'hffffffff);
+    //Unsupported ALU control
     #5 check_alu(3'b111, 32'd0, 32'd1, 32'd0);
 
+    $display("ALL ALU TESTS PASSED");
+    $finish;
 end
 
 initial begin
-    #100 $finish;
+    #500;
+    $fatal(1, "TIMEOUT: ALU testbench did not finish");
 end
 endmodule
