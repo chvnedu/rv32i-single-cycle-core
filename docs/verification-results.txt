@@ -1,0 +1,11 @@
+RV32I RTL VERIFICATION RESULTS
+Verilator 5.054 2026-11-01 rev v5.054-62-ge4c94116f
+
+PASS: tb_pc
+PASS: tb_alu
+PASS: tb_register_file
+PASS: tb_instruction_decoder
+PASS: tb_control_unit
+PASS: tb_instruction_memory
+PASS: tb_cpu
+RESULT: 7/7 TEST SUITES PASSED
