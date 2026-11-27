@@ -6,6 +6,8 @@ module tb_cpu ();
     wire [31:0] pc_out;
     wire [31:0] instruction;
     
+    integer i;
+    
     cpu dut (
     .clk(clk),
     .reset(reset),
@@ -90,23 +92,120 @@ module tb_cpu ();
         // ADD x3, x1, x2
         @(posedge clk);
         #1;
-        check_fetch(32'd12, 32'h00000000);
         check_register(5'd3, 32'd30);
-        check_control(1'b0, 3'b000, 1'b0);
+        check_fetch(32'd12, 32'h40110233);
+        check_control(1'b0, 3'b001, 1'b1);
 
-        // x0 remains zero
-        check_register(5'd0, 32'd0);
-
-        // Unsupported instruction at PC = 12
+        // SUB x4, x2, x1
         @(posedge clk);
         #1;
+        check_register(5'd4, 32'd10);
+        check_fetch(32'd16, 32'h0011F2B3);
+        check_control(1'b0, 3'b010, 1'b1);
 
-        check_fetch(32'd16, 32'h00000000);
+        // AND x5, x3, x1
+        @(posedge clk);
+        #1;
+        check_register(5'd5, 32'd10);
+        check_fetch(32'd20, 32'h0011E333);
+        check_control(1'b0, 3'b011, 1'b1);
+
+        // OR x6, x3, x1
+        @(posedge clk);
+        #1;
+        check_register(5'd6, 32'd30);
+        check_fetch(32'd24, 32'h0011C3B3);
+        check_control(1'b0, 3'b100, 1'b1);
+
+        // XOR x7, x3, x1
+        @(posedge clk);
+        #1;
+        check_register(5'd7, 32'd20);
+        check_fetch(32'd28, 32'hFFC08413);
+        check_control(1'b1, 3'b000, 1'b1);
+
+        // ADDI x8, x1, -4
+        @(posedge clk);
+        #1;
+        check_register(5'd8, 32'd6);
+
+        // ADDI x0, x0, 123
+        check_fetch(32'd32, 32'h07B00013);
+        check_control(1'b1, 3'b000, 1'b1);
+
+        // Attempted write to x0
+        @(posedge clk);
+        #1;
+        check_register(5'd0, 32'd0);
+        check_fetch(32'd36, 32'h80000493);
+
+        // ADDI x9, x0, -2048
+        @(posedge clk);
+        #1;
+        check_register(5'd9, 32'hFFFFF800);
+        check_fetch(32'd40, 32'h7FF00513);
+
+        // ADDI x10, x0, 2047
+        @(posedge clk);
+        #1;
+        check_register(5'd10, 32'd2047);
+        check_fetch(32'd44, 32'h04D00F93);
+
+        // ADDI x31, x0, 77
+        @(posedge clk);
+        #1;
+        check_register(5'd31, 32'd77);
+        check_fetch(32'd48, 32'hFFFFFFFF);
+        check_control(1'b0, 3'b000, 1'b0);
+
+        // Invalid instruction must not write
+        @(posedge clk);
+        #1;
+        check_fetch(32'd52, 32'h00000000);
+        check_register(5'd31, 32'd77);
+
+        // Confirm previous arithmetic results remain intact
+        check_register(5'd0, 32'd0);
         check_register(5'd1, 32'd10);
         check_register(5'd2, 32'd20);
         check_register(5'd3, 32'd30);
-        
-        $display("ALL CPU INTEGRATION TESTS PASSED");
+        check_register(5'd4, 32'd10);
+        check_register(5'd5, 32'd10);
+        check_register(5'd6, 32'd30);
+        check_register(5'd7, 32'd20);
+        check_register(5'd8, 32'd6);
+        check_register(5'd9, 32'hFFFFF800);
+        check_register(5'd10, 32'd2047);
+        check_register(5'd31, 32'd77);
+
+        $display("PASS: Arithmetic and edge-case verification");
+
+        // Reset processor
+        reset = 1;
+
+        @(posedge clk);
+        #1;
+
+        check_fetch(32'd0, 32'h00A00093);
+
+        // Verify all 32 registers are zero after reset
+        for (i = 0; i < 32; i = i + 1) begin
+            check_register(i[4:0], 32'd0);
+        end
+
+        $display("PASS: All 32 registers cleared on reset");
+
+        // Restart execution
+        reset = 0;
+
+        @(posedge clk);
+        #1;
+
+        check_fetch(32'd4, 32'h01400113);
+        check_register(5'd1, 32'd10);
+
+        $display("PASS: CPU restart");
+        $display("ALL CPU VERIFICATION TESTS PASSED");
         $finish;
     end
 

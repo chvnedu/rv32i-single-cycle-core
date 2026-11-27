@@ -29,24 +29,25 @@ module tb_instruction_memory();
 
     initial begin
         // Valid instructions
-        check_fetch(32'd0, 32'h00A00093);
-        check_fetch(32'd4, 32'h01400113);
-        check_fetch(32'd8, 32'h002081B3);
+        check_fetch(32'd0,  32'h00A00093);
+        check_fetch(32'd4,  32'h01400113);
+        check_fetch(32'd8,  32'h002081B3);
+        check_fetch(32'd12, 32'h40110233);
+        check_fetch(32'd28, 32'hFFC08413);
+        check_fetch(32'd32, 32'h07B00013);
+        check_fetch(32'd36, 32'h80000493);
+        check_fetch(32'd48, 32'hFFFFFFFF);
 
         // Unused but valid memory addresses
-        check_fetch(32'd12, 32'h00000000);
+        check_fetch(32'd52,  32'h00000000);
         check_fetch(32'd124, 32'h00000000);
 
-        // Out-of-bounds address
+        // Out-of-bounds
         check_fetch(32'd128, 32'h00000000);
 
         // Unaligned address
         check_fetch(32'd6, 32'h00000000);
 
-        // Verify a valid address beyond byte 31
-        dut.memory[8] = 32'h00A00093;
-        check_fetch(32'd32, 32'h00A00093);
-        
         $display("ALL INSTRUCTION MEMORY TESTS PASSED");
         $finish;
     end
