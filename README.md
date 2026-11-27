@@ -4,7 +4,7 @@
 
 An educational processor-design project building a 32-bit RISC-V processor from a C architectural reference model to a synthesizable, single-cycle RTL datapath. The goals are to verify architectural behavior, explore synthesis and timing, and eventually demonstrate the design on a Digilent Basys3 FPGA.
 
-> **Status — November 27, 2026:** The single-cycle Verilog datapath is integrated. The committed self-checking CPU testbench passed in Icarus Verilog: two `ADDI` instructions followed by `ADD` produced `x1=10`, `x2=20`, `x3=30`, `x0=0`, and `PC=12` after three execution edges. A fourth edge over an unsupported zero word advanced the PC to 16 without changing the checked destination registers. `SUB`, `AND`, `OR`, and `XOR` are supported by the standalone control and ALU blocks; their CPU-level tests are still pending. Synthesis, timing, Basys3 demonstration, and full RV32I verification remain future work.
+> **Status — November 27, 2026:** The single-cycle Verilog datapath is integrated. The committed self-checking CPU testbench passed in Verilator: two `ADDI` instructions followed by `ADD` produced `x1=10`, `x2=20`, `x3=30`, `x0=0`, and `PC=12` after three execution edges. A fourth edge over an unsupported zero word advanced the PC to 16 without changing the checked destination registers. `SUB`, `AND`, `OR`, and `XOR` are supported by the standalone control and ALU blocks; their CPU-level tests are still pending. Synthesis, timing, Basys3 demonstration, and full RV32I verification remain future work.
 
 ## Implementation status
 
@@ -134,11 +134,11 @@ verilator --binary --timing -Wall --top-module tb_instruction_memory \
 Run the integrated testbench from the repository root:
 
 ```bash
-iverilog -g2012 -s tb_cpu -o cpu_sim rtl/*.v tb/tb_cpu.v
-vvp cpu_sim
+verilator --binary --timing --top-module tb_cpu \
+  rtl/*.v tb/tb_cpu.v && ./obj_dir/Vtb_cpu
 ```
 
-Expected result: `ALL CPU INTEGRATION TESTS PASSED`. The short ROM image initializes three words; the RTL initializes the remaining words to zero. Icarus may report a short-file warning for the 32-word ROM.
+Expected result: `ALL CPU INTEGRATION TESTS PASSED`. The short ROM image initializes three words; the RTL initializes the remaining words to zero.
 
 ## Single-cycle execution path
 
