@@ -4,7 +4,8 @@ module cpu (
     input clk,
     input reset,
     output [31:0] pc_out,
-    output [31:0] instruction
+    output [31:0] instruction,
+    output[31:0] alu_result
 );
 
 // decoded
@@ -26,7 +27,6 @@ wire [31:0] rd2;
 
 // alu
 wire [31:0] alu_b;
-wire [31:0] alu_result;
 
 pc program_counter(
     .clk(clk),

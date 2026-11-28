@@ -5,6 +5,7 @@ module tb_cpu ();
     reg reset;
     wire [31:0] pc_out;
     wire [31:0] instruction;
+    wire [31:0] alu_result;
     
     integer i;
     
@@ -12,7 +13,8 @@ module tb_cpu ();
     .clk(clk),
     .reset(reset),
     .pc_out(pc_out),
-    .instruction(instruction)
+    .instruction(instruction),
+    .alu_result(alu_result)
     );
 
     initial begin

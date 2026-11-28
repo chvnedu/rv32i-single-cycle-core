@@ -7,7 +7,7 @@ module tb_instruction_memory();
 
     instruction_memory #(
         .DEPTH(32),
-        .MEM_FILE("program.hex")
+        .MEM_FILE("program.mem")
     ) dut (
         .addr(addr),
         .instruction(instruction)

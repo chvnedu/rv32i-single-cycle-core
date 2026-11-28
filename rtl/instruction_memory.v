@@ -2,7 +2,7 @@
 
 module instruction_memory #(
     parameter DEPTH = 32,
-    parameter MEM_FILE = "program.hex"
+    parameter MEM_FILE = "program.mem"
 )(
     input [31:0] addr,
     output reg [31:0] instruction
