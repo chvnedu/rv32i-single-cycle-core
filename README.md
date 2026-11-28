@@ -14,6 +14,31 @@ This project implements a six-instruction subset of RV32I in a 32-bit single-cyc
 
 On each cycle, the PC addresses a 32-word instruction ROM. The decoder extracts the register indices and immediate, and the control unit selects the ALU operation and second operand. The register file provides two combinational read ports and writes back the ALU result on the rising clock edge when enabled. The CPU exposes the PC, fetched instruction, and ALU result as outputs. Reset is synchronous.
 
+```mermaid
+flowchart TD
+    PC["Program counter"]
+    IMEM["Instruction ROM"]
+    DEC["Instruction decoder"]
+    CTRL["Control unit"]
+    RF["32 × 32 register file"]
+    MUX{"ALU operand B"}
+    ALU["32-bit ALU"]
+
+    PC -->|"pc_out (byte address)"| IMEM
+    IMEM -->|"instruction[31:0]"| DEC
+    DEC -->|"opcode, funct3, funct7"| CTRL
+    DEC -->|"rs1, rs2, rd"| RF
+    DEC -->|"imm_extended[31:0]"| MUX
+    RF -->|"rd1"| ALU
+    RF -->|"rd2"| MUX
+    CTRL -->|"alu_src"| MUX
+    CTRL -->|"alu_control"| ALU
+    CTRL -->|"reg_write"| RF
+    MUX -->|"alu_b"| ALU
+    ALU -->|"alu_result → wd"| RF
+    PC -.->|"PC + 4 each active clock edge"| PC
+```
+
 | Instruction format | Supported instructions |
 | --- | --- |
 | R-type | ADD, SUB, AND, OR, XOR |
