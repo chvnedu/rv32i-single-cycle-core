@@ -1,72 +1,51 @@
-# RV32I Single-Cycle Core — Arithmetic Subset
+# RISC-V Single-Cycle Core
 
-**Verilog RTL · C reference model · Verilator · planned Basys3/Artix-7 synthesis**
+**Verilog RTL · C reference model · Verilator · Vivado · Artix-7**
 
-An educational 32-bit RISC-V **single-cycle arithmetic processor** implementing a small subset of RV32I. The project started with a C reference model and now has an integrated Verilog datapath and self-checking RTL regression. The current implementation is **not a complete RV32I CPU**.
+This project implements a six-instruction subset of RV32I in a 32-bit single-cycle processor. It includes a C reference model, an integrated Verilog datapath, seven directed RTL test suites, and a routed Artix-7 implementation.
 
-## Current status — November 27, 2026
+## Results
 
-**7/7 RTL verification suites passed** in the committed Verilator 5.054 regression, including the integrated CPU. The 13-word CPU test program exercises six supported instruction types—**ADD, SUB, ADDI, AND, OR and XOR**—plus negative/boundary immediates, x0 write protection, unsupported-instruction write suppression, register-state checks, synchronous reset of 32 registers and restart.
+- **RTL verification:** 7/7 test suites passed in the checked-in Verilator 5.054 regression. The CPU test runs a 13-word program and checks register writeback, immediate sign extension, x0 protection, unsupported-instruction write suppression, and reset and restart. [Regression results](docs/verification-results.txt) · [Test coverage](docs/verification.md)
+- **FPGA implementation:** Vivado 2025.1 met post-route internal CPU timing at **83.33 MHz** with **+0.280 ns** worst setup slack. [Passing timing report](docs/vivado/timing_12ns.rpt)
+- **Hardware validation:** Physical Basys3 bring-up is the next milestone.
 
-- **Verification evidence:** [7-suite results](docs/verification-results.txt) · [test coverage and reproduction](docs/verification.md)
-- **Architecture:** [actual datapath diagram and signal explanation](docs/architecture.md)
-- **Source:** [RTL modules](rtl/) · [self-checking testbenches](tb/) · [13-word program](program.hex)
-- **Next engineering milestone:** Vivado synthesis and device-specific utilization/timing analysis. **Not yet completed.**
+## Architecture
 
-## Architecture at a glance
+On each cycle, the PC addresses a 32-word instruction ROM. The decoder extracts the register indices and immediate, and the control unit selects the ALU operation and second operand. The register file provides two combinational read ports and writes back the ALU result on the rising clock edge when enabled. The CPU exposes the PC, fetched instruction, and ALU result as outputs. Reset is synchronous.
 
-~~~text
-PC → Instruction ROM → Instruction decoder
-                              ├── control unit (alu_src, alu_control, reg_write)
-                              ├── register file (rd1, rd2, rd)
-                              └── 12-bit immediate sign-extension
-                                         |
-                              operand B mux (rd2 / immediate)
-                                         |
-                         rd1 ──────────> ALU
-                                         |
-                                 register writeback
-~~~
+| Instruction format | Supported instructions |
+| --- | --- |
+| R-type | ADD, SUB, AND, OR, XOR |
+| I-type | ADDI |
 
-The PC increments by four on each active clock edge; the register file has two combinational reads and one synchronous write. Reset is synchronous. For the full wiring diagram, see [docs/architecture.md](docs/architecture.md).
+The current core advances the PC by four bytes each cycle. Unsupported instructions suppress register writes. Loads, stores, branches, jumps, and exceptions are future work.
 
-## Supported instruction subset
-
-| Instruction | Type | RTL CPU verification |
-| --- | --- | --- |
-| ADD | R | PASS |
-| SUB | R | PASS |
-| AND | R | PASS |
-| OR | R | PASS |
-| XOR | R | PASS |
-| ADDI | I | PASS, including positive/negative and 12-bit boundary immediates |
-
-All six are exercised in the CPU testbench; the C architectural model also has six directed instruction tests.
-
-**Not implemented:** load/store, branch/jump, other arithmetic/logic instructions, exceptions, or full ISA compliance. Unsupported words do not write registers, but the PC currently still increments by four. The default 32-word ROM uses `$readmemh` and fixed address indexing for that depth.
+[Datapath diagram and signal details](docs/architecture.md) · [CPU RTL](rtl/cpu.v) · [ROM image](program.mem)
 
 ## Reproduce the RTL regression
 
-Requirements: Bash, Verilator, a C++ compiler and Make. From the repository root:
+From the repository root, with Bash, Verilator, a C++ compiler, and Make available:
 
-~~~bash
+```bash
 bash scripts/run_tb.sh
-~~~
+```
 
-The runner compiles and simulates each testbench independently and writes a human-readable summary to `docs/verification-results.txt`. It exits on the first failure. The checked-in report records:
+The runner builds and runs each testbench separately, exits on the first failure, and records the summary in `docs/verification-results.txt`. The suites cover the PC, ALU, register file, decoder, control unit, instruction memory, and integrated CPU. See [the CPU testbench](tb/tb_cpu.v) for the checks on the complete datapath.
 
-~~~text
-PASS: tb_pc
-PASS: tb_alu
-PASS: tb_register_file
-PASS: tb_instruction_decoder
-PASS: tb_control_unit
-PASS: tb_instruction_memory
-PASS: tb_cpu
-RESULT: 7/7 TEST SUITES PASSED
-~~~
+## Vivado implementation
 
-For exact checks and reproducibility notes, read [docs/verification.md](docs/verification.md).
+The reports use Vivado 2025.1 and the Artix-7 XC7A35T-1CPG236 target. Use the RTL in `rtl/`, select `cpu` as the top, add [program.mem](program.mem) as the ROM initialization file, and apply [cpu_timing.xdc](cpu_timing.xdc). The checked-in XDC sets the period to 12.000 ns. Set the period to 10.000 or 11.000 ns for the corresponding comparison and rerun implementation. Compare the timing summary from the routed design for each run.
+
+| Clock period | Target frequency | Worst setup slack | Worst hold slack | Setup endpoints failing | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [10.000 ns](docs/vivado/timing_100mhz.rpt) | 100.00 MHz | −0.737 ns | +0.324 ns | 555 | Setup failed |
+| [11.000 ns](docs/vivado/timing_11ns.rpt) | 90.91 MHz | −0.074 ns | +0.264 ns | 12 | Setup failed |
+| [12.000 ns](docs/vivado/timing_12ns.rpt) | 83.33 MHz | +0.280 ns | +0.339 ns | 0 | Passed |
+
+The 12 ns run had zero setup, hold, and pulse-width failures. Its worst setup path runs from a PC register to a register-file writeback register. Routing accounts for **7.980 ns of the 11.608 ns** data-path delay. The report flags missing external delays on one input and 94 outputs. These results cover internal CPU timing under the supplied clock constraint.
+
+The [100 MHz routed utilization report](docs/vivado/utilization_100mhz.rpt) records **778 slice LUTs** and **1,022 slice registers**. These counts describe the 100 MHz baseline implementation.
 
 ## C model
 
@@ -86,33 +65,11 @@ gcc -std=c11 -Wall -Wextra -I c_model \
 
 On Windows/MSYS2, use the corresponding `.exe` binaries. The demo performs ADDI, ADDI, ADD and expects x1 = 10, x2 = 20, x3 = 30 and PC = 12.
 
-## Repository map
+## Next milestone
 
-~~~text
-c_model/                     C architectural reference model
-rtl/                         PC, instruction ROM/decoder, control, register file, ALU, cpu.v
-tb/                          Seven directed, self-checking Verilog testbenches
-tests/test_cpu.c              Six C instruction tests
-scripts/run_tb.sh             Full RTL regression runner
-program.hex                   13-word CPU integration program
-docs/verification-results.txt Recorded 7/7 pass summary
-docs/verification.md          Test coverage and instructions for reproduction
-docs/architecture.md          GitHub-rendered CPU datapath diagram
-~~~
-
-## Next work
-
-1. Synthesize the RTL in Vivado for the Digilent Basys3 Artix-7 target.
-2. Validate that the synthesized logic includes the actual datapath (watch for optimization of unobservable internal state).
-3. Save target device, resource utilization, constraint assumptions, timing and relevant warnings.
-4. Optionally generate a CPU simulation waveform, then extend instruction coverage in a later milestone.
-
-Synthesis success, implementation timing closure, and FPGA operation **are not yet claimed**.
+Bring up the existing arithmetic core on the Basys3. Build a board-level wrapper that lets a debounced button advance the CPU one instruction at a time and shows the ALU result on the LEDs. Use a clock enable for stepping and verify post-route timing for the actual board clock before programming the FPGA. Pass when reset returns the core to the start and a known ROM sequence produces the expected LED values on successive steps.
 
 ## References
 
 - [RISC-V Unprivileged ISA Specification](https://docs.riscv.org/reference/isa/unpriv/)
-- [RISC-V ISA Manual source](https://github.com/riscv/riscv-isa-manual)
 - [UC Berkeley CS61C](https://cs61c.org/)
-
-*Independent educational and portfolio project.*
