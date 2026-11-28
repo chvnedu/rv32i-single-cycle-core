@@ -10,7 +10,7 @@ module instruction_memory #(
 
 reg [31:0] memory [0:DEPTH-1];
 
-initial begin
+initial begin: init_memory
     integer i;
     for (i = 0; i < DEPTH; i = i + 1) begin
         memory[i] = 32'h00000000;
