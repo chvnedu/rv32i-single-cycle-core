@@ -13,6 +13,9 @@ __pycache__/
 # Build output
 build/
 
+# Verilator default build output
+obj_dir/
+
 # Vivado generated files
 .Xil/
 *.jou
@@ -22,3 +25,4 @@ build/
 *.sim/
 *.gen/
 *.hw/
+
