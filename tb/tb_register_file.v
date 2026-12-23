@@ -10,6 +10,7 @@ reg [31:0] wd;
 reg reg_write;
 wire [31:0] rd1;
 wire [31:0] rd2;
+integer errors = 0;
 
 register_file dut (
     .clk(clk),
@@ -31,17 +32,22 @@ task check_reads;
     begin
         if (r_sel == 1) begin
             rs1 = addr;
-            #1 if (rd1 !== expected) begin
-            $error("Register x%d: Got %d Expected %d", addr, rd1, expected);
+            #1;
+
+            if (rd1 !== expected) begin
+            $error("Register x%0d: Got %0d Expected %0d", addr, rd1, expected);
+            errors += 1;
             end
         end
         else if (r_sel == 2) begin
             rs2 = addr;
             #1 if (rd2 !== expected) begin
-            $error("Register x%d: Got %d Expected %d", addr, rd2, expected);
+            $error("Register x%0d: Got %0d Expected %0d", addr, rd2, expected);
+            errors += 1;
             end
         end else begin
-            $error("Invalid Register Select %d:", r_sel);
+            $error("Invalid Register Select %0d:", r_sel);
+            errors += 1;
         end
     end
     
@@ -123,12 +129,16 @@ initial begin
     check_reads(1, 5'd1, 32'd1);
     check_reads(2, 5'd31, 32'hffffffff);
 
-    $display("ALL REGISTER FILE TESTS PASSED");
+    if(errors == 0) begin
+        $display("ALL REGISTER FILE TESTS PASSED");
+    end else begin
+        $fatal(1, "FAIL: %0d REGISTER FILE TEST(S) FAILED", errors);
+    end
     $finish;
 end
 
 initial begin
     #500;
-    $fatal(1, "TIMEOUT: Register File Testbench did not complete");
+    $fatal(1, "TIMEOUT: tb_register_file did not complete");
 end
 endmodule
