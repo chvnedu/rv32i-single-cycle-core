@@ -37,7 +37,7 @@ module tb_cpu ();
     
     task check_control;
         input expected_alu_src;
-        input [2:0] expected_alu_control;
+        input [3:0] expected_alu_control;
         input expected_reg_write;
 
         begin
@@ -46,7 +46,7 @@ module tb_cpu ();
                 dut.reg_write !== expected_reg_write) begin
 
                 $fatal(1,
-                    "Control failed at PC=%d: alu_src=%b alu_control=%b reg_write=%b",
+                    "Control failed at PC=%0d: alu_src=%0b alu_control=%0b reg_write=%0b",
                     pc_out, dut.alu_src, dut.alu_control, dut.reg_write);
             end
         end
@@ -73,7 +73,7 @@ module tb_cpu ();
         @(posedge clk);
         #1;
         check_fetch(32'd0, 32'h00A00093);
-        check_control(1'b1, 3'b000, 1'b1);
+        check_control(1'b1, 4'b0000, 1'b1);
 
         reset = 0;
 
@@ -82,49 +82,49 @@ module tb_cpu ();
         #1;
         check_fetch(32'd4, 32'h01400113);
         check_register(5'd1, 32'd10);
-        check_control(1'b1, 3'b000, 1'b1);
+        check_control(1'b1, 4'b0000, 1'b1);
 
         // ADDI x2, x0, 20
         @(posedge clk);
         #1;
         check_fetch(32'd8, 32'h002081B3);
         check_register(5'd2, 32'd20);
-        check_control(1'b0, 3'b000, 1'b1);
+        check_control(1'b0, 4'b0000, 1'b1);
 
         // ADD x3, x1, x2
         @(posedge clk);
         #1;
         check_register(5'd3, 32'd30);
         check_fetch(32'd12, 32'h40110233);
-        check_control(1'b0, 3'b001, 1'b1);
+        check_control(1'b0, 4'b0001, 1'b1);
 
         // SUB x4, x2, x1
         @(posedge clk);
         #1;
         check_register(5'd4, 32'd10);
         check_fetch(32'd16, 32'h0011F2B3);
-        check_control(1'b0, 3'b010, 1'b1);
+        check_control(1'b0, 4'b0010, 1'b1);
 
         // AND x5, x3, x1
         @(posedge clk);
         #1;
         check_register(5'd5, 32'd10);
         check_fetch(32'd20, 32'h0011E333);
-        check_control(1'b0, 3'b011, 1'b1);
+        check_control(1'b0, 4'b0011, 1'b1);
 
         // OR x6, x3, x1
         @(posedge clk);
         #1;
         check_register(5'd6, 32'd30);
         check_fetch(32'd24, 32'h0011C3B3);
-        check_control(1'b0, 3'b100, 1'b1);
+        check_control(1'b0, 4'b0100, 1'b1);
 
         // XOR x7, x3, x1
         @(posedge clk);
         #1;
         check_register(5'd7, 32'd20);
         check_fetch(32'd28, 32'hFFC08413);
-        check_control(1'b1, 3'b000, 1'b1);
+        check_control(1'b1, 4'b0000, 1'b1);
 
         // ADDI x8, x1, -4
         @(posedge clk);
@@ -133,7 +133,7 @@ module tb_cpu ();
 
         // ADDI x0, x0, 123
         check_fetch(32'd32, 32'h07B00013);
-        check_control(1'b1, 3'b000, 1'b1);
+        check_control(1'b1, 4'b0000, 1'b1);
 
         // Attempted write to x0
         @(posedge clk);
@@ -158,7 +158,7 @@ module tb_cpu ();
         #1;
         check_register(5'd31, 32'd77);
         check_fetch(32'd48, 32'hFFFFFFFF);
-        check_control(1'b0, 3'b000, 1'b0);
+        check_control(1'b0, 4'b0000, 1'b0);
 
         // Invalid instruction must not write
         @(posedge clk);

@@ -17,7 +17,7 @@ wire [11:0] imm;
 wire [31:0] imm_extended;
 
 // control
-wire [2:0] alu_control;
+wire [3:0] alu_control;
 wire alu_src;
 wire reg_write;
 

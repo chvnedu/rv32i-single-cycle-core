@@ -45,7 +45,7 @@ for i in "${!tests[@]}"; do
     echo "Running $tb..."
 
     if ! verilator --binary --timing \
-        -Wall -Wno-UNUSEDSIGNAL \
+        -Wall -Wno-UNUSEDSIGNAL -Irtl \
         --top-module "$tb" \
         --Mdir "$dir" \
         rtl/*.v "tb/$tb.v" \
