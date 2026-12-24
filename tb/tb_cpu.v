@@ -163,8 +163,106 @@ module tb_cpu ();
         // Invalid instruction must not write
         @(posedge clk);
         #1;
-        check_fetch(32'd52, 32'h00000000);
         check_register(5'd31, 32'd77);
+        check_fetch(32'd52, 32'h00B0C593);
+        check_control(1'b1, 4'b0100, 1'b1);
+
+        // XORI x11, x1, 11
+        @(posedge clk);
+        #1;
+        check_register(5'd11, 32'd1);
+        check_fetch(32'd56, 32'h00247613);
+        check_control(1'b1, 4'b0010, 1'b1);
+
+        // ANDI x12, x8, 2
+        @(posedge clk);
+        #1;
+        check_register(5'd12, 32'd2);
+        check_fetch(32'd60, 32'h00306693);
+        check_control(1'b1, 4'b0011, 1'b1);
+
+        // ORI x13, x0, 3
+        @(posedge clk);
+        #1;
+        check_register(5'd13, 32'd3);
+        check_fetch(32'd64, 32'hFFF0C713);
+        check_control(1'b1, 4'b0100, 1'b1);
+
+        // XORI x14, x1, -1
+        @(posedge clk);
+        #1;
+        check_register(5'd14, 32'hFFFFFFF5);
+        check_fetch(32'd68, 32'h00A4A7B3);
+        check_control(1'b0, 4'b0110, 1'b1);
+
+        // SLT x15, x9, x10
+        @(posedge clk);
+        #1;
+        check_register(5'd15, 32'd1);
+        check_fetch(32'd72, 32'h00A4B833);
+        check_control(1'b0, 4'b0111, 1'b1);
+
+        // SLTU x16, x9, x10
+        @(posedge clk);
+        #1;
+        check_register(5'd16, 32'd0);
+        check_fetch(32'd76, 32'h00C418B3);
+        check_control(1'b0, 4'b0101, 1'b1);
+
+        // SLL x17, x8, x12
+        @(posedge clk);
+        #1;
+        check_register(5'd17, 32'd24);
+        check_fetch(32'd80, 32'h01F4D933);
+        check_control(1'b0, 4'b1000, 1'b1);
+
+        // SRL x18, x9, x31
+        @(posedge clk);
+        #1;
+        check_register(5'd18, 32'h0007FFFF);
+        check_fetch(32'd84, 32'h4064D9B3);
+        check_control(1'b0, 4'b1001, 1'b1);
+
+        // SRA x19, x9, x6
+        @(posedge clk);
+        #1;
+        check_register(5'd19, 32'hFFFFFFFF);
+        check_fetch(32'd88, 32'h0019AA13);
+        check_control(1'b1, 4'b0110, 1'b1);
+
+        // SLTI x20, x19, 1
+        @(posedge clk);
+        #1;
+        check_register(5'd20, 32'd1);
+        check_fetch(32'd92, 32'h0029BA93);
+        check_control(1'b1, 4'b0111, 1'b1);
+
+        // SLTIU x21, x19, 2
+        @(posedge clk);
+        #1;
+        check_register(5'd21, 32'd0);
+        check_fetch(32'd96, 32'h01F59B13);
+        check_control(1'b1, 4'b0101, 1'b1);
+
+        // SLLI x22, x11, 31
+        @(posedge clk);
+        #1;
+        check_register(5'd22, 32'h80000000);
+        check_fetch(32'd100, 32'h0005DB93);
+        check_control(1'b1, 4'b1000, 1'b1);
+
+        // SRLI x23, x11, 0
+        @(posedge clk);
+        #1;
+        check_register(5'd23, 32'd1);
+        check_fetch(32'd104, 32'h404B5C13);
+        check_control(1'b1, 4'b1001, 1'b1);
+
+        // SRAI x24, x22, 4
+        @(posedge clk);
+        #1;
+        check_register(5'd24, 32'hF8000000);
+        check_fetch(32'd108, 32'h00000000);
 
         // Confirm previous arithmetic results remain intact
         check_register(5'd0, 32'd0);
