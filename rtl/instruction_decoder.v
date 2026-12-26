@@ -8,11 +8,15 @@ module instruction_decoder(
     output reg [4:0] rs1,
     output reg [4:0] rs2,
     output reg [6:0] funct7,
-    output reg [11:0] imm,
-    output reg [31:0] imm_extended
+    output reg [31:0] imm_value
 );
+localparam OP_LUI = 7'b0110111, OP_AUIPC = 7'b0010111;
 
-always@(*) begin 
+reg [11:0] imm;
+reg [31:0] imm_i;
+reg [31:0] imm_u;
+
+always@(*) begin
     opcode = instruction[6:0];
     rd = instruction[11:7];
     funct3 = instruction[14:12];
@@ -20,7 +24,13 @@ always@(*) begin
     rs2 = instruction[24:20];
     funct7 = instruction[31:25];
     imm = instruction [31:20];
-    imm_extended = {{20{imm[11]}}, imm};
+    imm_i = {{20{imm[11]}}, imm};
+    imm_u = {instruction[31:12], 12'd0};
+    case(opcode)
+        OP_LUI: imm_value = imm_u;
+        OP_AUIPC: imm_value = imm_u;
+        default: imm_value = imm_i;
+    endcase
 end
 
 endmodule

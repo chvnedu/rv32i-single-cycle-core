@@ -46,3 +46,8 @@ sltiu x21, x19, 2
 slli x22, x11, 31
 srli x23, x11, 0
 srai x24, x22, 4
+auipc x25, 0xA11E
+lui  x26, 0xDEADC
+addi x27, x26, -0x111
+auipc x28, 0
+lui x0, 0xDEAD

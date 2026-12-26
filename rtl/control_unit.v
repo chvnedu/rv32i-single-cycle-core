@@ -6,16 +6,18 @@ module control_unit(
     input [6:0] funct7,
 
     output reg [3:0] alu_control,
-    output reg alu_src,
-    output reg reg_write
+    output reg [1:0] alu_src,
+    output reg reg_write,
+    output reg wb_sel
 );
 `include "alu_defs.vh"
-localparam OP_REG = 7'b0110011, OP_IMM = 7'b0010011;
+`include "control_defs.vh"
 
 always @(*) begin
     alu_control = ALU_ADD;
-    alu_src = 1'b0;
+    alu_src = REG_REG;
     reg_write = 1'b0;
+    wb_sel = 1'b0;
 
     case(opcode)
     OP_REG: begin
@@ -35,7 +37,7 @@ always @(*) begin
         endcase
     end
     OP_IMM: begin
-        alu_src = 1'b1;
+        alu_src = REG_IMM;
         reg_write = 1'b1;
         case(funct3)
         3'b000: alu_control = ALU_ADD;
@@ -55,6 +57,16 @@ always @(*) begin
 
         default: reg_write = 1'b0;
         endcase
+    end
+    OP_LUI: begin
+        wb_sel = 1'b1;
+        reg_write = 1'b1;
+        alu_src = REG_IMM;
+    end
+    OP_AUIPC: begin
+        reg_write = 1'b1;
+        alu_control = ALU_ADD;
+        alu_src = PC_IMM;
     end
     default: reg_write = 1'b0;
     endcase

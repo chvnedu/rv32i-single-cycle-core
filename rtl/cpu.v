@@ -13,19 +13,21 @@ wire [6:0] opcode;
 wire [4:0] rd, rs1, rs2;
 wire [2:0] funct3;
 wire [6:0] funct7;
-wire [11:0] imm;
-wire [31:0] imm_extended;
+wire [31:0] imm_value;
 
 // control
 wire [3:0] alu_control;
-wire alu_src;
+wire [1:0] alu_src;
 wire reg_write;
+wire wb_sel;
 
 // register files
 wire [31:0] rd1;
 wire [31:0] rd2;
+wire [31:0] wb_data;
 
 // alu
+wire [31:0] alu_a;
 wire [31:0] alu_b;
 
 pc program_counter(
@@ -47,8 +49,7 @@ instruction_decoder id (
     .rs1(rs1),
     .rs2(rs2),
     .funct7(funct7),
-    .imm(imm),
-    .imm_extended(imm_extended)
+    .imm_value(imm_value)
 );
 
 control_unit control_u(
@@ -57,25 +58,28 @@ control_unit control_u(
     .funct7(funct7),
     .alu_control(alu_control),
     .alu_src(alu_src),
-    .reg_write(reg_write)
+    .reg_write(reg_write),
+    .wb_sel(wb_sel)
 );
 
+assign wb_data = wb_sel ? imm_value : alu_result;
 register_file reg_file (
     .clk(clk),
     .reset(reset),
     .rs1(rs1),
     .rs2(rs2),
     .rd(rd),
-    .wd(alu_result),
+    .wd(wb_data),
     .reg_write(reg_write),
     .rd1(rd1),
     .rd2(rd2)
 );
 
-assign alu_b = alu_src ? imm_extended : rd2;
+assign alu_a = alu_src[1] ? pc_out : rd1;
+assign alu_b = alu_src[0] ? imm_value : rd2;
 alu alu_inst (
     .alu_control(alu_control),
-    .a(rd1),
+    .a(alu_a),
     .b(alu_b),
     .result(alu_result)
 );

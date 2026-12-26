@@ -38,11 +38,10 @@ module tb_instruction_memory();
         check_fetch(32'd36, 32'h80000493);
         check_fetch(32'd48, 32'hFFFFFFFF);
 
-        // Unused but valid memory addresses
         check_fetch(32'd52, 32'h00B0C593);
         check_fetch(32'd104, 32'h404B5C13);
-        check_fetch(32'd108, 32'h00000000);
-        check_fetch(32'd124, 32'h00000000);
+        check_fetch(32'd108, 32'h0A11EC97);
+        check_fetch(32'd124, 32'h0DEAD037);
 
         // Out-of-bounds
         check_fetch(32'd128, 32'h00000000);
