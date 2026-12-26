@@ -2,12 +2,12 @@
 
 **Verilog RTL · C reference model · Verilator · Vivado · Artix-7**
 
-This project implements a six-instruction subset of RV32I in a 32-bit single-cycle processor. It includes a C reference model, an integrated Verilog datapath, seven directed RTL test suites, and a routed Artix-7 implementation.
+This project implements a 21-instruction subset of RV32I in a 32-bit single-cycle processor. It includes a C reference model, an integrated Verilog datapath, and seven directed RTL test suites run in GitHub Actions CI on every push.
 
 ## Results
 
-- **RTL verification:** 7/7 test suites passed in the checked-in Verilator 5.054 regression. The CPU test runs a 13-word program and checks register writeback, immediate sign extension, x0 protection, unsupported-instruction write suppression, and reset and restart. [Regression results](docs/verification-results.txt) · [Test coverage](docs/verification.md)
-- **FPGA implementation:** Vivado 2025.1 met post-route internal CPU timing at **83.33 MHz** with **+0.280 ns** worst setup slack. [Passing timing report](docs/vivado/timing_12ns.rpt)
+- **RTL verification:** 7/7 test suites passed in the Verilator regression, including a CPU integration program exercising all 21 supported instructions, register writeback, immediate sign extension, x0 protection, unsupported-instruction write suppression, and reset and restart. Mutation testing caught an injected fault. [Regression results](docs/verification-results.txt) · [Test coverage](docs/verification.md)
+- **FPGA implementation:** An earlier six-instruction implementation met Vivado 2025.1 post-route internal CPU timing at **83.33 MHz** with **+0.280 ns** worst setup slack. [Passing timing report](docs/vivado/timing_12ns.rpt) Timing for the current 21-instruction core will be re-run with Basys3 bring-up.
 - **Hardware validation:** Physical Basys3 bring-up is the next milestone.
 
 ## Architecture
@@ -41,8 +41,9 @@ flowchart TD
 
 | Instruction format | Supported instructions |
 | --- | --- |
-| R-type | ADD, SUB, AND, OR, XOR |
-| I-type | ADDI |
+| R-type | ADD, SUB, SLL, SLT, SLTU, XOR, SRL, SRA, OR, AND |
+| I-type | ADDI, SLTI, SLTIU, XORI, ORI, ANDI, SLLI, SRLI, SRAI |
+| U-type | LUI, AUIPC |
 
 The current core advances the PC by four bytes each cycle. Unsupported instructions suppress register writes. Loads, stores, branches, jumps, and exceptions are future work.
 
