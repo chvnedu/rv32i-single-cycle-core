@@ -1,0 +1,9 @@
+name: regression
+on: [push, pull_request]
+jobs:
+  verilator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - run: ./scripts/run_tb.sh
