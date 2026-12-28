@@ -12,30 +12,38 @@ This project implements a 21-instruction subset of RV32I in a 32-bit single-cycl
 
 ## Architecture
 
-On each cycle, the PC addresses a 32-word instruction ROM. The decoder extracts the register indices and immediate, and the control unit selects the ALU operation and second operand. The register file provides two combinational read ports and writes back the ALU result on the rising clock edge when enabled. The CPU exposes the PC, fetched instruction, and ALU result as outputs. Reset is synchronous.
+On each cycle, the PC addresses a 32-word instruction ROM. The decoder extracts the register indices and constructs a unified 32-bit immediate: sign-extended I-type, or U-type `{instruction[31:12], 12'b0}` for LUI/AUIPC. Two-bit `alu_src` selects ALU operands independently — MSB: register `rd1` or current PC; LSB: register `rd2` or immediate — so AUIPC reuses the ALU adder as PC + immediate. A writeback mux selects the ALU result normally, or the U-type immediate directly for LUI, bypassing the ALU. The register file provides two combinational read ports and writes on the rising clock edge when enabled. The CPU exposes the PC, fetched instruction, and ALU result as outputs. Reset is synchronous.
 
 ```mermaid
 flowchart TD
     PC["Program counter"]
     IMEM["Instruction ROM"]
-    DEC["Instruction decoder"]
+    DEC["Instruction decoder<br/>imm_i / imm_u → imm_value"]
     CTRL["Control unit"]
     RF["32 × 32 register file"]
-    MUX{"ALU operand B"}
+    MUXA{"ALU operand A<br/>alu_src[1]"}
+    MUXB{"ALU operand B<br/>alu_src[0]"}
     ALU["32-bit ALU"]
+    WBMUX{"Writeback mux<br/>wb_sel"}
 
     PC -->|"pc_out (byte address)"| IMEM
     IMEM -->|"instruction[31:0]"| DEC
     DEC -->|"opcode, funct3, funct7"| CTRL
     DEC -->|"rs1, rs2, rd"| RF
-    DEC -->|"imm_extended[31:0]"| MUX
-    RF -->|"rd1"| ALU
-    RF -->|"rd2"| MUX
-    CTRL -->|"alu_src"| MUX
+    DEC -->|"imm_value[31:0]"| MUXB
+    DEC -->|"imm_value (LUI)"| WBMUX
+    RF -->|"rd1"| MUXA
+    PC -->|"pc_out (AUIPC)"| MUXA
+    RF -->|"rd2"| MUXB
+    CTRL -->|"alu_src[1:0]"| MUXA
+    CTRL -->|"alu_src[1:0]"| MUXB
     CTRL -->|"alu_control"| ALU
+    CTRL -->|"wb_sel"| WBMUX
     CTRL -->|"reg_write"| RF
-    MUX -->|"alu_b"| ALU
-    ALU -->|"alu_result → wd"| RF
+    MUXA -->|"alu_a"| ALU
+    MUXB -->|"alu_b"| ALU
+    ALU -->|"alu_result"| WBMUX
+    WBMUX -->|"wb_data → wd"| RF
     PC -.->|"PC + 4 each active clock edge"| PC
 ```
 
@@ -89,7 +97,7 @@ gcc -std=c11 -Wall -Wextra -I c_model \
 ./test_cpu
 ~~~
 
-On Windows/MSYS2, use the corresponding `.exe` binaries. The demo performs ADDI, ADDI, ADD and expects x1 = 10, x2 = 20, x3 = 30 and PC = 12.
+On Windows/MSYS2, use the corresponding `.exe` binaries. The C model currently covers only the original six instructions (ADD, SUB, AND, OR, XOR, ADDI); it does not yet model the full 21-instruction RTL subset, and no C-versus-RTL trace comparison is claimed. The demo performs ADDI, ADDI, ADD and expects x1 = 10, x2 = 20, x3 = 30 and PC = 12.
 
 ## Next milestone
 
